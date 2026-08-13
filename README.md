@@ -91,6 +91,16 @@ HP表示のハートアイコンには Bootstrap Icons の `suit-heart-fill` を
 - ライセンス: MIT License
 - Copyright: The Bootstrap Authors
 
+## 更新履歴
+
+### 2026/08/13 ver1.0
+
+試作版公開
+
+### 2026/08/10
+
+製作開始
+
 ## ビルドについて
 
 本コンポーネントをソースコードからビルドする場合は、
@@ -102,15 +112,3 @@ LiveSplit本体が必要です。
 作業フォルダ/
 ├─ LiveSplit.EnemyStatus/
 └─ LiveSplit/
-
----
-
-## 更新履歴
-
-### 2026/08/13 ver1.0
-
-試作版公開
-
-### 2026/08/10
-
-製作開始
