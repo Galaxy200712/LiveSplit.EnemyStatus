@@ -104,7 +104,10 @@ HP表示のハートアイコンには Bootstrap Icons の `suit-heart-fill` を
 ## ビルドについて
 
 本コンポーネントをソースコードからビルドする場合は、
-LiveSplit本体が必要です。
+以下の環境が必要です。
+
+- .NET Framework 4.8.1
+- LiveSplit
 
 リポジトリとLiveSplitを以下のように配置してください。
 
@@ -112,3 +115,12 @@ LiveSplit本体が必要です。
 作業フォルダ/
 ├─ LiveSplit.EnemyStatus/
 └─ LiveSplit/
+```
+
+`LiveSplit` フォルダには、LiveSplit本体のファイルを配置してください。
+
+本プロジェクトでは以下のDLLを参照します。
+
+- `LiveSplit.Core.dll`
+- `UpdateManager.dll`
+
