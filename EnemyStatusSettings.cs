@@ -28,6 +28,7 @@ namespace LiveSplit.UI.Components
 
         public string IconPath { get; set; }
 
+        
         public EnemyStatusData()
         {
             Enemy1Name = "Enemy1";
@@ -102,6 +103,9 @@ namespace LiveSplit.UI.Components
         private Color nameColor = Color.White;
         private Color infoColor = Color.White;
         private Color outlineColor = Color.Black;
+
+        private List<string> SegmentNames =
+            new List<string>();
 
         public bool CurrentHighlightEnabled
         {
@@ -305,6 +309,7 @@ namespace LiveSplit.UI.Components
         private void InitializeComponent()
         {
             AutoScroll = true;
+
 
             int labelX = 10;
             int inputX = 80;
@@ -921,13 +926,96 @@ namespace LiveSplit.UI.Components
                 State.Run == null)
                 return;
 
+
+            // =========================
+            // 現在のSegment名一覧
+            // =========================
+
+            List<string> currentSegmentNames =
+                new List<string>();
+
+            for (int i = 0;
+                 i < State.Run.Count;
+                 i++)
+            {
+                currentSegmentNames.Add(
+                    State.Run[i].Name ?? "");
+            }
+
+
+            // =========================
+            // 以前のSegment情報がある場合だけ
+            // 追加 / 削除位置を確認
+            // =========================
+
+            if (SegmentNames.Count > 0)
+            {
+                // Segment追加
+                if (currentSegmentNames.Count >
+                    SegmentNames.Count)
+                {
+                    int insertIndex = 0;
+
+                    while (
+                        insertIndex < SegmentNames.Count &&
+                        insertIndex < currentSegmentNames.Count &&
+                        SegmentNames[insertIndex] ==
+                        currentSegmentNames[insertIndex])
+                    {
+                        insertIndex++;
+                    }
+
+                    if (insertIndex >= 0 &&
+                        insertIndex <= Enemies.Count)
+                    {
+                        Enemies.Insert(
+                            insertIndex,
+                            new EnemyStatusData());
+                    }
+                }
+
+                // Segment削除
+                else if (
+                    currentSegmentNames.Count <
+                    SegmentNames.Count)
+                {
+                    int removeIndex = 0;
+
+                    while (
+                        removeIndex < currentSegmentNames.Count &&
+                        removeIndex < SegmentNames.Count &&
+                        currentSegmentNames[removeIndex] ==
+                        SegmentNames[removeIndex])
+                    {
+                        removeIndex++;
+                    }
+
+                    if (removeIndex >= 0 &&
+                        removeIndex < Enemies.Count)
+                    {
+                        Enemies.RemoveAt(
+                            removeIndex);
+                    }
+                }
+            }
+
+
+            // 最終的に個数を合わせる
             EnsureEnemyCount(
                 State.Run.Count);
 
-            for (
-                int i = 0;
-                i < State.Run.Count;
-                i++)
+            // 現在のSegment一覧を保存
+            SegmentNames =
+                currentSegmentNames;
+
+
+            // =========================
+            // ComboBox更新
+            // =========================
+
+            for (int i = 0;
+                 i < State.Run.Count;
+                 i++)
             {
                 string splitName =
                     State.Run[i].Name;
@@ -935,7 +1023,8 @@ namespace LiveSplit.UI.Components
                 if (string.IsNullOrWhiteSpace(
                     splitName))
                 {
-                    splitName = "(Unnamed)";
+                    splitName =
+                        "(Unnamed)";
                 }
 
                 cmbSegment.Items.Add(
@@ -943,6 +1032,7 @@ namespace LiveSplit.UI.Components
                     " - " +
                     splitName);
             }
+
 
             if (cmbSegment.Items.Count > 0)
             {
@@ -963,12 +1053,16 @@ namespace LiveSplit.UI.Components
         private void EnsureEnemyCount(int count)
         {
             while (Enemies.Count < count)
+            {
                 Enemies.Add(
                     new EnemyStatusData());
+            }
 
             while (Enemies.Count > count)
+            {
                 Enemies.RemoveAt(
                     Enemies.Count - 1);
+            }
         }
 
         private void CmbSegment_SelectedIndexChanged(
