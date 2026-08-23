@@ -10,42 +10,91 @@ using System.Xml;
 
 namespace LiveSplit.UI.Components
 {
+    public class EnemyData
+    {
+        public string Name { get; set; }
+        public string Level { get; set; }
+        public string HP { get; set; }
+
+        public List<string> Comments { get; set; }
+
+        public EnemyData()
+        {
+            Name = "";
+            Level = "";
+            HP = "";
+
+            Comments =
+                new List<string>();
+
+            // 最初からコメント1を用意
+            Comments.Add("");
+        }
+        public void AddComment()
+        {
+            Comments.Add("");
+        }
+    }
+
     public class EnemyStatusData
     {
-        public string Enemy1Name { get; set; }
-        public string Enemy1Level { get; set; }
-        public string Enemy1HP { get; set; }
-
-        public string Enemy2Name { get; set; }
-        public string Enemy2Level { get; set; }
-        public string Enemy2HP { get; set; }
-
-        public bool ShowLevel1 { get; set; }
-        public bool ShowHP1 { get; set; }
-
-        public bool ShowLevel2 { get; set; }
-        public bool ShowHP2 { get; set; }
-
+        
         public string IconPath { get; set; }
+
+        public List<DisplayRowData> DisplayRows { get; set; }
+
+
+        public List<EnemyData> Enemies { get; set; }
 
         
         public EnemyStatusData()
         {
-            Enemy1Name = "Enemy1";
-            Enemy1Level = "1";
-            Enemy1HP = "10";
+            
+            Enemies =
+                new List<EnemyData>();
 
-            Enemy2Name = "Enemy2";
-            Enemy2Level = "1";
-            Enemy2HP = "11";
+            Enemies.Add(
+                new EnemyData());
 
-            ShowLevel1 = true;
-            ShowHP1 = true;
+            DisplayRows =
+                new List<DisplayRowData>();
 
-            ShowLevel2 = true;
-            ShowHP2 = true;
+            DisplayRows.Add(
+                new DisplayRowData());
+
+            DisplayRows.Add(
+                new DisplayRowData());
+
+            DisplayRows.Add(
+                new DisplayRowData());
+
+            DisplayRows.Add(
+                new DisplayRowData());
+
 
             IconPath = "";
+        }
+
+        public void AddEnemy()
+        {
+            Enemies.Add(
+                new EnemyData());
+        }
+
+    }
+
+    public class DisplayRowData
+    {
+        public int EnemyIndex { get; set; }
+        public string DisplayType { get; set; }
+
+        public int CommentIndex { get; set; }
+
+        public DisplayRowData()
+        {
+            EnemyIndex = 0;
+            DisplayType = "Name";
+            CommentIndex = 0;
         }
     }
 
@@ -59,6 +108,26 @@ namespace LiveSplit.UI.Components
         private ComboBox cmbDisplayMode;
         private NumericUpDown numVisibleSplits;
 
+        private ComboBox cmbEnemy;
+        private ComboBox cmbRow1Display;
+        private ComboBox cmbRow2Display;
+        private ComboBox cmbRow3Display;
+        private ComboBox cmbRow4Display;
+
+        private ComboBox cmbRow1Enemy;
+        private ComboBox cmbRow2Enemy;
+        private ComboBox cmbRow3Enemy;
+        private ComboBox cmbRow4Enemy;
+        private ComboBox cmbComment;
+
+        private ComboBox cmbRow1Comment;
+        private ComboBox cmbRow2Comment;
+        private ComboBox cmbRow3Comment;
+        private ComboBox cmbRow4Comment;
+
+        private Button btnAddEnemy;
+        private Button btnAddComment;
+
         private CheckBox chkCurrentHighlight;
         private Button btnHighlightColor;
         private NumericUpDown numHighlightOpacity;
@@ -66,13 +135,10 @@ namespace LiveSplit.UI.Components
         private Color highlightColor =
             Color.FromArgb(51, 115, 244);
 
-        private TextBox txtEnemy1Name;
-        private TextBox txtEnemy1Level;
-        private TextBox txtEnemy1HP;
-
-        private TextBox txtEnemy2Name;
-        private TextBox txtEnemy2Level;
-        private TextBox txtEnemy2HP;
+        private TextBox txtEnemyName;
+        private TextBox txtEnemyLevel;
+        private TextBox txtEnemyHP;
+        private TextBox txtEnemyComment;
 
         private TextBox txtIconPath;
         private Button btnBrowseIcon;
@@ -89,12 +155,6 @@ namespace LiveSplit.UI.Components
 
         private CheckBox chkOutline;
         private NumericUpDown numOutlineWidth;
-
-        private CheckBox chkShowLevel1;
-        private CheckBox chkShowLevel2;
-
-        private CheckBox chkShowHP1;
-        private CheckBox chkShowHP2;
 
         private Button btnNameColor;
         private Button btnInfoColor;
@@ -331,7 +391,7 @@ namespace LiveSplit.UI.Components
 
             row += 35;
 
-
+            
             // Display Mode
             AddLabel(
                 "Display Mode",
@@ -370,7 +430,7 @@ namespace LiveSplit.UI.Components
 
             row += gap;
 
-
+            
             // Visible Splits
             AddLabel(
                 "Visible Splits",
@@ -400,43 +460,626 @@ namespace LiveSplit.UI.Components
 
             row += 40;
 
-            // Enemy 1
-            AddLabel("Enemy 1 Name", labelX, row);
+            // Row 1 Display
+            AddLabel(
+                "Row 1",
+                labelX,
+                row);
 
-            txtEnemy1Name = AddTextBox(inputX + 20, row - 3, 170);
-            txtEnemy1Name.TextChanged += ValueChanged;
+            
+            AddLabel(
+                "Enemy",
+                labelX +90,
+                row);
 
-            row += gap;
+            
+            AddLabel(
+                "Contents",
+                labelX +250,
+                row);
 
-            AddLabel("Enemy 1 Lv.", labelX, row);
+            row += 20;
 
-            txtEnemy1Level = AddTextBox(inputX, row - 3, 30);
-            txtEnemy1Level.TextChanged += ValueChanged;
+            // Row1 Enemy
 
-            AddLabel("HP", 120, row);
+            cmbRow1Enemy =
+                new ComboBox();
 
-            txtEnemy1HP = AddTextBox(140, row - 3, 90);
-            txtEnemy1HP.TextChanged += ValueChanged;
+            cmbRow1Enemy.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow1Enemy.Location =
+                new Point(
+                    inputX + 20,
+                    row - 3);
+
+            cmbRow1Enemy.Size =
+                new Size(
+                    130,
+                    24);
+
+            // Enemy候補をまとめているメソッドに引数を渡して呼び出す
+            cmbRow1Enemy.SelectedIndexChanged +=
+                RowEnemy_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow1Enemy);
+
+            cmbRow1Display =
+                new ComboBox();
+
+            cmbRow1Display.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow1Display.Location =
+                new Point(
+                    inputX + 180,
+                    row - 3);
+
+            cmbRow1Display.Size =
+                new Size(
+                    130,
+                    24);
+
+            // 要素をまとめているメソッドに引数を渡して呼び出す
+            AddDisplayTypes(
+                cmbRow1Display);
+
+            cmbRow1Display.SelectedIndex = 0;
+
+            cmbRow1Display.SelectedIndexChanged +=
+                CmbRow1Display_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow1Display);
+
+            row += 30;
+
+            // Row1 Comment
+            AddLabel(
+                "Comment_No.",
+                labelX + 90,
+                row);
+
+            cmbRow1Comment =
+                new ComboBox();
+
+            cmbRow1Comment.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow1Comment.Location =
+                new Point(
+                    inputX + 110,
+                    row - 3);
+
+            cmbRow1Comment.Size =
+                new Size(
+                    100,
+                    24);
+
+            cmbRow1Comment.SelectedIndexChanged +=
+                RowComment_SelectedIndexChanged;
+
+            cmbRow1Comment.Enabled = false;
+
+            Controls.Add(
+                cmbRow1Comment);
 
             row += 40;
 
-            // Enemy 2
-            AddLabel("Enemy 2 Name", labelX, row);
+            // Row 2 Display
+            AddLabel(
+                "Row 2",
+                labelX,
+                row);
 
-            txtEnemy2Name = AddTextBox(inputX + 20, row - 3, 170);
-            txtEnemy2Name.TextChanged += ValueChanged;
+
+            AddLabel(
+                "Enemy",
+                labelX + 90,
+                row);
+
+
+            AddLabel(
+                "Contents",
+                labelX + 250,
+                row);
+
+            row += 20;
+
+            // Row2 Enemy
+
+            cmbRow2Enemy =
+                new ComboBox();
+
+            cmbRow2Enemy.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow2Enemy.Location =
+                new Point(
+                    inputX + 20,
+                    row - 3);
+
+            cmbRow2Enemy.Size =
+                new Size(
+                    130,
+                    24);
+
+            // Enemy候補をまとめているメソッドに引数を渡して呼び出す
+            cmbRow2Enemy.SelectedIndexChanged +=
+                RowEnemy_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow2Enemy);
+
+            
+            cmbRow2Display =
+                new ComboBox();
+
+            cmbRow2Display.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow2Display.Location =
+                new Point(
+                    inputX + 180,
+                    row - 3);
+
+            cmbRow2Display.Size =
+                new Size(
+                    130,
+                    24);
+
+            // 要素をまとめているメソッドに引数を渡して呼び出す
+            AddDisplayTypes(
+                cmbRow2Display);
+
+            cmbRow2Display.SelectedIndex = 0;
+
+            cmbRow2Display.SelectedIndexChanged +=
+                CmbRow2Display_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow2Display);
+
+            row += 30;
+
+            // Row2 Comment
+            AddLabel(
+                "Comment_No.",
+                labelX + 90,
+                row);
+
+            cmbRow2Comment =
+                new ComboBox();
+
+            cmbRow2Comment.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow2Comment.Location =
+                new Point(
+                    inputX + 110,
+                    row - 3);
+
+            cmbRow2Comment.Size =
+                new Size(
+                    100,
+                    24);
+
+            cmbRow2Comment.SelectedIndexChanged +=
+                RowComment_SelectedIndexChanged;
+
+            cmbRow2Comment.Enabled = false;
+
+            Controls.Add(
+                cmbRow2Comment);
+
+            row += 40;
+
+            // Row 3 Display
+            AddLabel(
+                "Row 3",
+                labelX,
+                row);
+
+
+            AddLabel(
+                "Enemy",
+                labelX + 90,
+                row);
+
+
+            AddLabel(
+                "Contents",
+                labelX + 250,
+                row);
+
+            row += 20;
+
+            // Row3 Enemy
+
+            cmbRow3Enemy =
+                new ComboBox();
+
+            cmbRow3Enemy.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow3Enemy.Location =
+                new Point(
+                    inputX + 20,
+                    row - 3);
+
+            cmbRow3Enemy.Size =
+                new Size(
+                    130,
+                    24);
+
+            // Enemy候補をまとめているメソッドに引数を渡して呼び出す
+            cmbRow3Enemy.SelectedIndexChanged +=
+                RowEnemy_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow3Enemy);
+
+            cmbRow3Display =
+                new ComboBox();
+
+            cmbRow3Display.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow3Display.Location =
+                new Point(
+                    inputX + 180,
+                    row - 3);
+
+            cmbRow3Display.Size =
+                new Size(
+                    130,
+                    24);
+
+            // 要素をまとめているメソッドに引数を渡して呼び出す
+            AddDisplayTypes(
+                cmbRow3Display);
+
+            cmbRow3Display.SelectedIndex = 0;
+
+            cmbRow3Display.SelectedIndexChanged +=
+                CmbRow3Display_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow3Display);
+
+            row += 30;
+
+            // Row3 Comment
+            AddLabel(
+                "Comment_No.",
+                labelX + 90,
+                row);
+
+            cmbRow3Comment =
+                new ComboBox();
+
+            cmbRow3Comment.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow3Comment.Location =
+                new Point(
+                    inputX + 110,
+                    row - 3);
+
+            cmbRow3Comment.Size =
+                new Size(
+                    100,
+                    24);
+
+            cmbRow3Comment.SelectedIndexChanged +=
+                RowComment_SelectedIndexChanged;
+
+            cmbRow3Comment.Enabled = false;
+
+            Controls.Add(
+                cmbRow3Comment);
+
+            row += 40;
+
+            // Row 4 Display
+            AddLabel(
+                "Row 4",
+                labelX,
+                row);
+
+
+            AddLabel(
+                "Enemy",
+                labelX + 90,
+                row);
+
+
+            AddLabel(
+                "Contents",
+                labelX + 250,
+                row);
+
+            row += 20;
+
+            // Row4 Enemy
+
+            cmbRow4Enemy =
+                new ComboBox();
+
+            cmbRow4Enemy.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow4Enemy.Location =
+                new Point(
+                    inputX + 20,
+                    row - 3);
+
+            cmbRow4Enemy.Size =
+                new Size(
+                    130,
+                    24);
+
+            // Enemy候補をまとめているメソッドに引数を渡して呼び出す
+            cmbRow4Enemy.SelectedIndexChanged +=
+                RowEnemy_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow4Enemy);
+
+            cmbRow4Display =
+                new ComboBox();
+
+            cmbRow4Display.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow4Display.Location =
+                new Point(
+                    inputX + 180,
+                    row - 3);
+
+            cmbRow4Display.Size =
+                new Size(
+                    130,
+                    24);
+
+            // 要素をまとめているメソッドに引数を渡して呼び出す
+            AddDisplayTypes(
+                cmbRow4Display);
+
+            cmbRow4Display.SelectedIndex = 0;
+
+            cmbRow4Display.SelectedIndexChanged +=
+                CmbRow4Display_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbRow4Display);
+
+            row += 30;
+
+            // Row4 Comment
+            AddLabel(
+                "Comment_No.",
+                labelX + 90,
+                row);
+
+            cmbRow4Comment =
+                new ComboBox();
+
+            cmbRow4Comment.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbRow4Comment.Location =
+                new Point(
+                    inputX + 110,
+                    row - 3);
+
+            cmbRow4Comment.Size =
+                new Size(
+                    100,
+                    24);
+
+            cmbRow4Comment.SelectedIndexChanged +=
+                RowComment_SelectedIndexChanged;
+
+            cmbRow4Comment.Enabled = false;
+
+            Controls.Add(
+                cmbRow4Comment);
+
+            row += 40;
+
+            // =========================
+            // Data
+            // =========================
+
+            Label dataHeader =
+                new Label();
+
+            dataHeader.AutoSize = true;
+
+            dataHeader.Location =
+                new Point(
+                    labelX,
+                    row);
+
+            dataHeader.Text =
+                "Data";
+
+            dataHeader.Font =
+                new Font(
+                    dataHeader.Font,
+                    FontStyle.Bold);
+
+            Controls.Add(
+                dataHeader);
+
+            row += 35;
+
+            // Enemy Select
+            AddLabel(
+                "Enemy Select",
+                labelX,
+                row);
+
+            cmbEnemy =
+                new ComboBox();
+
+            cmbEnemy.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbEnemy.Location =
+                new Point(
+                    inputX + 20,
+                    row - 3);
+
+            cmbEnemy.Size =
+                new Size(
+                    170,
+                    24);
+
+            cmbEnemy.SelectedIndexChanged +=
+                CmbEnemy_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbEnemy);
+
+            btnAddEnemy =
+                 new Button();
+
+            btnAddEnemy.Location =
+                new Point(
+                    inputX + 200,
+                    row - 3);
+
+            btnAddEnemy.Size =
+                new Size(
+                    80,
+                    24);
+
+            btnAddEnemy.Text =
+                "Add Enemy";
+
+            btnAddEnemy.Click +=
+                BtnAddEnemy_Click;
+
+            Controls.Add(
+                btnAddEnemy);
+
+            row += 40;
+
+            // Enemy Data
+            AddLabel(
+                "Name",
+                labelX,
+                row);
+
+            txtEnemyName =
+                AddTextBox(
+                    inputX + 20,
+                    row - 3,
+                    170);
+
+            txtEnemyName.TextChanged +=
+                ValueChanged;
 
             row += gap;
 
-            AddLabel("Enemy 2 Lv.", labelX, row);
 
-            txtEnemy2Level = AddTextBox(inputX, row - 3, 30);
-            txtEnemy2Level.TextChanged += ValueChanged;
+            AddLabel(
+                "Lv.",
+                labelX + 90,
+                row);
 
-            AddLabel("HP", 120, row);
+            txtEnemyLevel =
+                AddTextBox(
+                    inputX + 50,
+                    row - 3,
+                    30);
 
-            txtEnemy2HP = AddTextBox(140, row - 3, 90);
-            txtEnemy2HP.TextChanged += ValueChanged;
+            txtEnemyLevel.TextChanged +=
+                ValueChanged;
+
+            AddLabel(
+                "HP",
+                labelX + 180,
+                row);
+
+            txtEnemyHP =
+                AddTextBox(
+                    inputX + 140,
+                    row - 3,
+                    90);
+
+            txtEnemyHP.TextChanged +=
+                ValueChanged;
+
+            row += gap;
+
+
+            // Comment
+            AddLabel(
+                "Comment",
+                labelX,
+                row);
+
+            cmbComment =
+                new ComboBox();
+
+            cmbComment.DropDownStyle =
+                ComboBoxStyle.DropDownList;
+
+            cmbComment.Location =
+                new Point(
+                    inputX + 20,
+                    row - 3);
+
+            cmbComment.Size =
+                new Size(
+                    100,
+                    24);
+
+            cmbComment.SelectedIndexChanged +=
+                CmbComment_SelectedIndexChanged;
+
+            Controls.Add(
+                cmbComment);
+
+
+            btnAddComment =
+                new Button();
+
+            btnAddComment.Location =
+                new Point(
+                    inputX + 130,
+                    row - 3);
+
+            btnAddComment.Size =
+                new Size(
+                    100,
+                    24);
+
+            btnAddComment.Text =
+                "Add Comment";
+
+            btnAddComment.Click +=
+                BtnAddComment_Click;
+
+            Controls.Add(
+                btnAddComment);
+
+            row += gap;
+
+
+            // Comment入力欄
+            txtEnemyComment =
+                AddTextBox(
+                    inputX + 20,
+                    row - 3,
+                    280);
+
+            txtEnemyComment.TextChanged +=
+                ValueChanged;
 
             row += 40;
 
@@ -471,109 +1114,6 @@ namespace LiveSplit.UI.Components
             Controls.Add(appearance);
 
             row += 35;
-
-            // Enemy 1 Display
-            AddLabel(
-                "Enemy 1",
-                labelX,
-                row);
-
-            AddLabel(
-                "Lv",
-                90,
-                row);
-
-            chkShowLevel1 =
-                new CheckBox();
-
-            chkShowLevel1.Location =
-                new Point(
-                    115,
-                    row - 2);
-
-            chkShowLevel1.AutoSize = true;
-
-            chkShowLevel1.CheckedChanged +=
-                EnemyDisplayChanged;
-
-            Controls.Add(
-                chkShowLevel1);
-
-
-            AddLabel(
-                "HP",
-                155,
-                row);
-
-            chkShowHP1 =
-                new CheckBox();
-
-            chkShowHP1.Location =
-                new Point(
-                    180,
-                    row - 2);
-
-            chkShowHP1.AutoSize = true;
-
-            chkShowHP1.CheckedChanged +=
-                EnemyDisplayChanged;
-
-            Controls.Add(
-                chkShowHP1);
-
-            row += gap;
-
-
-            // Enemy 2 Display
-            AddLabel(
-                "Enemy 2",
-                labelX,
-                row);
-
-            AddLabel(
-                "Lv",
-                90,
-                row);
-
-            chkShowLevel2 =
-                new CheckBox();
-
-            chkShowLevel2.Location =
-                new Point(
-                    115,
-                    row - 2);
-
-            chkShowLevel2.AutoSize = true;
-
-            chkShowLevel2.CheckedChanged +=
-                EnemyDisplayChanged;
-
-            Controls.Add(
-                chkShowLevel2);
-
-
-            AddLabel(
-                "HP",
-                155,
-                row);
-
-            chkShowHP2 =
-                new CheckBox();
-
-            chkShowHP2.Location =
-                new Point(
-                    180,
-                    row - 2);
-
-            chkShowHP2.AutoSize = true;
-
-            chkShowHP2.CheckedChanged +=
-                EnemyDisplayChanged;
-
-            Controls.Add(
-                chkShowHP2);
-
-            row += gap;
 
             // Font
             AddLabel("Font", labelX, row);
@@ -920,94 +1460,13 @@ namespace LiveSplit.UI.Components
             int previous =
                 cmbSegment.SelectedIndex;
 
+            SyncSegmentData();
+
             cmbSegment.Items.Clear();
 
             if (State == null ||
                 State.Run == null)
                 return;
-
-
-            // =========================
-            // 現在のSegment名一覧
-            // =========================
-
-            List<string> currentSegmentNames =
-                new List<string>();
-
-            for (int i = 0;
-                 i < State.Run.Count;
-                 i++)
-            {
-                currentSegmentNames.Add(
-                    State.Run[i].Name ?? "");
-            }
-
-
-            // =========================
-            // 以前のSegment情報がある場合だけ
-            // 追加 / 削除位置を確認
-            // =========================
-
-            if (SegmentNames.Count > 0)
-            {
-                // Segment追加
-                if (currentSegmentNames.Count >
-                    SegmentNames.Count)
-                {
-                    int insertIndex = 0;
-
-                    while (
-                        insertIndex < SegmentNames.Count &&
-                        insertIndex < currentSegmentNames.Count &&
-                        SegmentNames[insertIndex] ==
-                        currentSegmentNames[insertIndex])
-                    {
-                        insertIndex++;
-                    }
-
-                    if (insertIndex >= 0 &&
-                        insertIndex <= Enemies.Count)
-                    {
-                        Enemies.Insert(
-                            insertIndex,
-                            new EnemyStatusData());
-                    }
-                }
-
-                // Segment削除
-                else if (
-                    currentSegmentNames.Count <
-                    SegmentNames.Count)
-                {
-                    int removeIndex = 0;
-
-                    while (
-                        removeIndex < currentSegmentNames.Count &&
-                        removeIndex < SegmentNames.Count &&
-                        currentSegmentNames[removeIndex] ==
-                        SegmentNames[removeIndex])
-                    {
-                        removeIndex++;
-                    }
-
-                    if (removeIndex >= 0 &&
-                        removeIndex < Enemies.Count)
-                    {
-                        Enemies.RemoveAt(
-                            removeIndex);
-                    }
-                }
-            }
-
-
-            // 最終的に個数を合わせる
-            EnsureEnemyCount(
-                State.Run.Count);
-
-            // 現在のSegment一覧を保存
-            SegmentNames =
-                currentSegmentNames;
-
 
             // =========================
             // ComboBox更新
@@ -1032,7 +1491,6 @@ namespace LiveSplit.UI.Components
                     " - " +
                     splitName);
             }
-
 
             if (cmbSegment.Items.Count > 0)
             {
@@ -1083,44 +1541,190 @@ namespace LiveSplit.UI.Components
 
             LoadingValues = true;
 
-            chkShowLevel1.Checked =
-                Enemies[index].ShowLevel1;
+            RefreshEnemyList();
 
-            chkShowHP1.Checked =
-                Enemies[index].ShowHP1;
+            RefreshRowEnemyList(cmbRow1Enemy);
+            RefreshRowEnemyList(cmbRow2Enemy);
+            RefreshRowEnemyList(cmbRow3Enemy);
+            RefreshRowEnemyList(cmbRow4Enemy);
 
-            chkShowLevel2.Checked =
-                Enemies[index].ShowLevel2;
+            if (Enemies[index].DisplayRows != null &&
+                    Enemies[index].DisplayRows.Count >= 4)
+            {
+                // =========================
+                // Row 1
+                // =========================
 
-            chkShowHP2.Checked =
-                Enemies[index].ShowHP2;
+                cmbRow1Display.SelectedItem =
+                    Enemies[index].DisplayRows[0].DisplayType;
+
+                cmbRow1Enemy.SelectedIndex =
+                    Enemies[index].DisplayRows[0].EnemyIndex;
+
+                RefreshRowCommentList(
+                    cmbRow1Comment,
+                    cmbRow1Enemy);
+
+                int row1CommentIndex =
+                    Enemies[index]
+                        .DisplayRows[0]
+                        .CommentIndex;
+
+                if (row1CommentIndex >= 0 &&
+                    row1CommentIndex <
+                    cmbRow1Comment.Items.Count)
+                {
+                    cmbRow1Comment.SelectedIndex =
+                        row1CommentIndex;
+                }
+
+                cmbRow1Comment.Enabled =
+                    cmbRow1Display.Text == "Comment";
 
 
-            txtEnemy1Name.Text =
-                Enemies[index].Enemy1Name;
+                // =========================
+                // Row 2
+                // =========================
 
-            txtEnemy1Level.Text =
-                Enemies[index].Enemy1Level;
+                cmbRow2Display.SelectedItem =
+                    Enemies[index].DisplayRows[1].DisplayType;
 
-            txtEnemy1HP.Text =
-                Enemies[index].Enemy1HP;
+                cmbRow2Enemy.SelectedIndex =
+                    Enemies[index].DisplayRows[1].EnemyIndex;
 
-            txtEnemy2Name.Text =
-                Enemies[index].Enemy2Name;
+                RefreshRowCommentList(
+                    cmbRow2Comment,
+                    cmbRow2Enemy);
 
-            txtEnemy2Level.Text =
-                Enemies[index].Enemy2Level;
+                int row2CommentIndex =
+                    Enemies[index]
+                        .DisplayRows[1]
+                        .CommentIndex;
 
-            txtEnemy2HP.Text =
-                Enemies[index].Enemy2HP;
+                if (row2CommentIndex >= 0 &&
+                    row2CommentIndex <
+                    cmbRow2Comment.Items.Count)
+                {
+                    cmbRow2Comment.SelectedIndex =
+                        row2CommentIndex;
+                }
 
+                cmbRow2Comment.Enabled =
+                    cmbRow2Display.Text == "Comment";
+
+
+                // =========================
+                // Row 3
+                // =========================
+
+                cmbRow3Display.SelectedItem =
+                    Enemies[index].DisplayRows[2].DisplayType;
+
+                cmbRow3Enemy.SelectedIndex =
+                    Enemies[index].DisplayRows[2].EnemyIndex;
+
+                RefreshRowCommentList(
+                    cmbRow3Comment,
+                    cmbRow3Enemy);
+
+                int row3CommentIndex =
+                    Enemies[index]
+                        .DisplayRows[2]
+                        .CommentIndex;
+
+                if (row3CommentIndex >= 0 &&
+                    row3CommentIndex <
+                    cmbRow3Comment.Items.Count)
+                {
+                    cmbRow3Comment.SelectedIndex =
+                        row3CommentIndex;
+                }
+
+                cmbRow3Comment.Enabled =
+                    cmbRow3Display.Text == "Comment";
+
+
+                // =========================
+                // Row 4
+                // =========================
+
+                cmbRow4Display.SelectedItem =
+                    Enemies[index].DisplayRows[3].DisplayType;
+
+                cmbRow4Enemy.SelectedIndex =
+                    Enemies[index].DisplayRows[3].EnemyIndex;
+
+                RefreshRowCommentList(
+                    cmbRow4Comment,
+                    cmbRow4Enemy);
+
+                int row4CommentIndex =
+                    Enemies[index]
+                        .DisplayRows[3]
+                        .CommentIndex;
+
+                if (row4CommentIndex >= 0 &&
+                    row4CommentIndex <
+                    cmbRow4Comment.Items.Count)
+                {
+                    cmbRow4Comment.SelectedIndex =
+                        row4CommentIndex;
+                }
+
+                cmbRow4Comment.Enabled =
+                    cmbRow4Display.Text == "Comment";
+            }
+
+            
             txtIconPath.Text =
                 GetShortIconPath(
                     Enemies[index].IconPath);
 
             LoadingValues = false;
 
+            LoadSelectedEnemy();
+        }
 
+        private void RefreshEnemyList()
+        {
+            cmbEnemy.Items.Clear();
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            if (data.Enemies == null)
+                return;
+
+            for (int i = 0;
+                 i < data.Enemies.Count;
+                 i++)
+            {
+                string name =
+                    data.Enemies[i].Name;
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name =
+                        "Enemy " +
+                        (i + 1).ToString();
+                }
+
+                cmbEnemy.Items.Add(
+                    name);
+            }
+
+            // 最初のEnemyを初期選択
+            if (cmbEnemy.Items.Count > 0)
+            {
+                cmbEnemy.SelectedIndex = 0;
+            }
         }
 
         private void ValueChanged(
@@ -1130,32 +1734,129 @@ namespace LiveSplit.UI.Components
             if (LoadingValues)
                 return;
 
-            int index =
+            int segmentIndex =
                 cmbSegment.SelectedIndex;
 
-            if (index < 0 ||
-                index >= Enemies.Count)
+            int enemyIndex =
+                cmbEnemy.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
                 return;
 
-            Enemies[index].Enemy1Name =
-                txtEnemy1Name.Text;
+            EnemyStatusData data =
+                Enemies[segmentIndex];
 
-            Enemies[index].Enemy1Level =
-                txtEnemy1Level.Text;
+            if (data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+                return;
 
-            Enemies[index].Enemy1HP =
-                txtEnemy1HP.Text;
+            EnemyData enemy =
+             data.Enemies[enemyIndex];
 
-            Enemies[index].Enemy2Name =
-                txtEnemy2Name.Text;
+            if (enemy.Comments == null)
+            {
+                enemy.Comments =
+                    new List<string>();
+            }
 
-            Enemies[index].Enemy2Level =
-                txtEnemy2Level.Text;
+            if (enemy.Comments.Count == 0)
+            {
+                enemy.Comments.Add("");
+            }
 
-            Enemies[index].Enemy2HP =
-                txtEnemy2HP.Text;
+            enemy.Name =
+                txtEnemyName.Text;
 
-            
+            enemy.Level =
+                txtEnemyLevel.Text;
+
+            enemy.HP =
+                txtEnemyHP.Text;
+
+            if (sender == txtEnemyName)
+            {
+                RefreshEnemyListKeepSelection();
+            }
+
+            // Enemy名を変更した場合、
+            // Row側のEnemy表示名も更新
+            if (sender == txtEnemyName)
+            {
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow1Enemy);
+
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow2Enemy);
+
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow3Enemy);
+
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow4Enemy);
+            }
+
+            int commentIndex =
+                cmbComment.SelectedIndex;
+
+            if (commentIndex >= 0 &&
+                commentIndex < enemy.Comments.Count)
+            {
+                enemy.Comments[commentIndex] =
+                    txtEnemyComment.Text;
+            }
+
+            // 各Rowが現在のEnemyを選択している場合、
+            // Comment一覧を更新
+            if (cmbRow1Enemy.SelectedIndex ==
+                enemyIndex)
+            {
+                RefreshRowCommentList(
+                    cmbRow1Comment,
+                    cmbRow1Enemy);
+            }
+
+            if (cmbRow2Enemy.SelectedIndex ==
+                enemyIndex)
+            {
+                RefreshRowCommentList(
+                    cmbRow2Comment,
+                    cmbRow2Enemy);
+            }
+
+            if (cmbRow3Enemy.SelectedIndex ==
+                enemyIndex)
+            {
+                RefreshRowCommentList(
+                    cmbRow3Comment,
+                    cmbRow3Enemy);
+            }
+
+            if (cmbRow4Enemy.SelectedIndex ==
+                enemyIndex)
+            {
+                RefreshRowCommentList(
+                    cmbRow4Comment,
+                    cmbRow4Enemy);
+            }
+
+            if (sender == txtEnemyName)
+            {
+                RefreshEnemyListKeepSelection();
+
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow1Enemy);
+
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow2Enemy);
+
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow3Enemy);
+
+                RefreshRowEnemyListKeepSelection(
+                    cmbRow4Enemy);
+            }
 
             MarkChanged();
         }
@@ -1307,6 +2008,7 @@ namespace LiveSplit.UI.Components
         public XmlNode GetSettings(
             XmlDocument document)
         {
+            SyncSegmentData();
             XmlElement root =
                 document.CreateElement(
                     "Settings");
@@ -1424,55 +2126,128 @@ namespace LiveSplit.UI.Components
                     "Index",
                     i.ToString());
 
-                AddTextNode(
-                    document, enemy,
-                    "Enemy1Name",
-                    Enemies[i].Enemy1Name);
+                XmlElement enemyListNode =
+                document.CreateElement(
+                    "EnemyList");
 
-                AddTextNode(
-                    document, enemy,
-                    "Enemy1Level",
-                    Enemies[i].Enemy1Level);
+                for (int j = 0;
+                     j < Enemies[i].Enemies.Count;
+                     j++)
+                {
+                    EnemyData enemyData =
+                        Enemies[i].Enemies[j];
 
-                AddTextNode(
-                    document, enemy,
-                    "Enemy1HP",
-                    Enemies[i].Enemy1HP);
+                    XmlElement enemyDataNode =
+                        document.CreateElement(
+                            "EnemyData");
 
-                AddTextNode(
-                    document, enemy,
-                    "ShowLevel1",
-                    Enemies[i].ShowLevel1.ToString());
+                    enemyDataNode.SetAttribute(
+                        "Index",
+                        j.ToString());
 
-                AddTextNode(
-                    document, enemy,
-                    "ShowHP1",
-                    Enemies[i].ShowHP1.ToString());
+                    AddTextNode(
+                        document,
+                        enemyDataNode,
+                        "Name",
+                        enemyData.Name);
 
-                AddTextNode(
-                    document, enemy,
-                    "Enemy2Name",
-                    Enemies[i].Enemy2Name);
+                    AddTextNode(
+                        document,
+                        enemyDataNode,
+                        "Level",
+                        enemyData.Level);
 
-                AddTextNode(
-                    document, enemy,
-                    "Enemy2Level",
-                    Enemies[i].Enemy2Level);
+                    AddTextNode(
+                        document,
+                        enemyDataNode,
+                        "HP",
+                        enemyData.HP);
 
-                AddTextNode(
-                    document, enemy,
-                    "Enemy2HP",
-                    Enemies[i].Enemy2HP);
 
-                AddTextNode(
-                    document, enemy,
-                    "ShowLevel2",
-                    Enemies[i].ShowLevel2.ToString());
+                    // Comments
+                    XmlElement commentsNode =
+                        document.CreateElement(
+                            "Comments");
 
-                AddTextNode(
-                    document, enemy,
-                    "ShowHP2",
-                    Enemies[i].ShowHP2.ToString());
+                    for (int k = 0;
+                         k < enemyData.Comments.Count;
+                         k++)
+                    {
+                        XmlElement commentNode =
+                            document.CreateElement(
+                                "Comment");
+
+                        commentNode.SetAttribute(
+                            "Index",
+                            k.ToString());
+
+                        commentNode.InnerText =
+                            enemyData.Comments[k] ?? "";
+
+                        commentsNode.AppendChild(
+                            commentNode);
+                    }
+
+                    enemyDataNode.AppendChild(
+                        commentsNode);
+
+                    enemyListNode.AppendChild(
+                        enemyDataNode);
+                }
+
+                // EnemyListをEnemyに追加
+                enemy.AppendChild(
+                    enemyListNode);
+
+
+                // =========================
+                // DisplayRows
+                // =========================
+
+                XmlElement displayRowsNode =
+                    document.CreateElement(
+                        "DisplayRows");
+
+                for (int j = 0;
+                     j < Enemies[i].DisplayRows.Count;
+                     j++)
+                {
+                    DisplayRowData rowData =
+                        Enemies[i].DisplayRows[j];
+
+                    XmlElement rowNode =
+                        document.CreateElement(
+                            "Row");
+
+                    rowNode.SetAttribute(
+                        "Index",
+                        j.ToString());
+
+                    AddTextNode(
+                        document,
+                        rowNode,
+                        "DisplayType",
+                        rowData.DisplayType);
+
+                    AddTextNode(
+                        document,
+                        rowNode,
+                        "EnemyIndex",
+                        rowData.EnemyIndex.ToString());
+
+                    AddTextNode(
+                        document,
+                        rowNode,
+                        "CommentIndex",
+                        rowData.CommentIndex.ToString());
+
+                    displayRowsNode.AppendChild(
+                        rowNode);
+                }
+
+                enemy.AppendChild(
+                    displayRowsNode);
+
 
                 AddTextNode(
                     document, enemy,
@@ -1664,71 +2439,194 @@ namespace LiveSplit.UI.Components
                             new EnemyStatusData());
                     }
 
-                    Enemies[index].Enemy1Name =
-                        ReadNode(
-                            enemy,
-                            "Enemy1Name",
-                            "Enemy1");
+                    // =========================
+                    // EnemyList
+                    // =========================
 
-                    Enemies[index].Enemy1Level =
-                        ReadNode(
-                            enemy,
-                            "Enemy1Level",
-                            "1");
+                    XmlNodeList enemyDataNodes =
+                        enemy.SelectNodes(
+                            "EnemyList/EnemyData");
 
-                    Enemies[index].Enemy1HP =
-                        ReadNode(
-                            enemy,
-                            "Enemy1HP",
-                            "5000");
+                    if (enemyDataNodes != null &&
+                        enemyDataNodes.Count > 0)
+                    {
+                        // デフォルトで作られているEnemyを一度消す
+                        Enemies[index].Enemies.Clear();
 
-                    Enemies[index].ShowLevel1 =
-                        ReadBool(
-                            enemy,
-                            "ShowLevel1",
-                            true);
+                        foreach (
+                            XmlNode enemyDataNode
+                            in enemyDataNodes)
+                        {
+                            int enemyIndex;
 
-                    Enemies[index].ShowHP1 =
-                        ReadBool(
-                            enemy,
-                            "ShowHP1",
-                            true);
+                            if (!int.TryParse(
+                                enemyDataNode.Attributes?[
+                                    "Index"]?.Value,
+                                out enemyIndex))
+                                continue;
 
-                    Enemies[index].Enemy2Name =
-                        ReadNode(
-                            enemy,
-                            "Enemy2Name",
-                            "");
+                            if (enemyIndex < 0)
+                                continue;
 
-                    Enemies[index].Enemy2Level =
-                        ReadNode(
-                            enemy,
-                            "Enemy2Level",
-                            "");
+                            // IndexまでEnemyDataを用意
+                            while (
+                                Enemies[index].Enemies.Count <=
+                                enemyIndex)
+                            {
+                                Enemies[index].Enemies.Add(
+                                    new EnemyData());
+                            }
 
-                    Enemies[index].Enemy2HP =
-                        ReadNode(
-                            enemy,
-                            "Enemy2HP",
-                            "");
+                            EnemyData enemyData =
+                                Enemies[index]
+                                    .Enemies[enemyIndex];
 
-                    Enemies[index].ShowLevel2 =
-                        ReadBool(
-                            enemy,
-                            "ShowLevel2",
-                            true);
+                            enemyData.Name =
+                                ReadNode(
+                                    enemyDataNode,
+                                    "Name",
+                                    "");
 
-                    Enemies[index].ShowHP2 =
-                        ReadBool(
-                            enemy,
-                            "ShowHP2",
-                            true);
+                            enemyData.Level =
+                                ReadNode(
+                                    enemyDataNode,
+                                    "Level",
+                                    "");
+
+                            enemyData.HP =
+                                ReadNode(
+                                    enemyDataNode,
+                                    "HP",
+                                    "");
+
+
+                            // =========================
+                            // Comments
+                            // =========================
+
+                            XmlNodeList commentNodes =
+                                enemyDataNode.SelectNodes(
+                                    "Comments/Comment");
+
+                            enemyData.Comments.Clear();
+
+                            if (commentNodes != null)
+                            {
+                                foreach (
+                                    XmlNode commentNode
+                                    in commentNodes)
+                                {
+                                    enemyData.Comments.Add(
+                                        commentNode.InnerText ?? "");
+                                }
+                            }
+
+                            // Commentは最低1個保証
+                            if (enemyData.Comments.Count == 0)
+                            {
+                                enemyData.Comments.Add("");
+                            }
+                        }
+                    }
+
+
+                    // =========================
+                    // DisplayRows
+                    // =========================
+
+                    XmlNodeList rowNodes =
+                        enemy.SelectNodes(
+                            "DisplayRows/Row");
+
+                    if (rowNodes != null &&
+                        rowNodes.Count > 0)
+                    {
+                        Enemies[index].DisplayRows.Clear();
+
+                        foreach (
+                            XmlNode rowNode
+                            in rowNodes)
+                        {
+                            int rowIndex;
+
+                            if (!int.TryParse(
+                                rowNode.Attributes?[
+                                    "Index"]?.Value,
+                                out rowIndex))
+                                continue;
+
+                            if (rowIndex < 0)
+                                continue;
+
+                            while (
+                                Enemies[index].DisplayRows.Count <=
+                                rowIndex)
+                            {
+                                Enemies[index].DisplayRows.Add(
+                                    new DisplayRowData());
+                            }
+
+                            DisplayRowData rowData =
+                                Enemies[index]
+                                    .DisplayRows[rowIndex];
+
+                            rowData.DisplayType =
+                                ReadNode(
+                                    rowNode,
+                                    "DisplayType",
+                                    "Name");
+
+                            int enemyIndex;
+
+                            if (int.TryParse(
+                                ReadNode(
+                                    rowNode,
+                                    "EnemyIndex",
+                                    "0"),
+                                out enemyIndex))
+                            {
+                                rowData.EnemyIndex =
+                                    enemyIndex;
+                            }
+
+                            int commentIndex;
+
+                            if (int.TryParse(
+                                ReadNode(
+                                    rowNode,
+                                    "CommentIndex",
+                                    "0"),
+                                out commentIndex))
+                            {
+                                rowData.CommentIndex =
+                                    commentIndex;
+                            }
+                        }
+                    }
+
+
+                    // Rowは最低4個保証
+                    while (
+                        Enemies[index].DisplayRows.Count < 4)
+                    {
+                        Enemies[index].DisplayRows.Add(
+                            new DisplayRowData());
+                    }
+
+
+                    // =========================
+                    // その他
+                    // =========================
+
+                    
 
                     Enemies[index].IconPath =
                         ReadNode(
                             enemy,
                             "IconPath",
                             "");
+
+
                 }
             }
 
@@ -1859,20 +2757,816 @@ namespace LiveSplit.UI.Components
                 index >= Enemies.Count)
                 return;
 
-            Enemies[index].ShowLevel1 =
-                chkShowLevel1.Checked;
+            MarkChanged();
+        }
 
-            Enemies[index].ShowHP1 =
-                chkShowHP1.Checked;
+        private void CmbEnemy_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            if (LoadingValues)
+                return;
 
-            Enemies[index].ShowLevel2 =
-                chkShowLevel2.Checked;
+            LoadSelectedEnemy();
+        }
 
-            Enemies[index].ShowHP2 =
-                chkShowHP2.Checked;
+        private void LoadSelectedEnemy()
+        {
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            int enemyIndex =
+                cmbEnemy.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            if (data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+                return;
+
+            EnemyData enemy =
+                data.Enemies[enemyIndex];
+
+            if (enemy.Comments == null)
+            {
+                enemy.Comments =
+                    new List<string>();
+            }
+
+            if (enemy.Comments.Count == 0)
+            {
+                enemy.Comments.Add("");
+            }
+
+            LoadingValues = true;
+
+            txtEnemyName.Text =
+                enemy.Name;
+
+            txtEnemyLevel.Text =
+                enemy.Level;
+
+            txtEnemyHP.Text =
+                enemy.HP;
+
+            RefreshCommentList();
+
+            if (cmbComment.Items.Count > 0)
+            {
+                cmbComment.SelectedIndex = 0;
+
+                txtEnemyComment.Text =
+                    enemy.Comments[0];
+            }
+            else
+            {
+                txtEnemyComment.Text = "";
+            }
+            LoadingValues = false;
+        }
+
+        private void CmbRow1Display_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            cmbRow1Comment.Enabled =
+                cmbRow1Display.Text == "Comment";
+
+            if (cmbRow1Comment.Enabled)
+            {
+                RefreshRowCommentList(
+                    cmbRow1Comment,
+                    cmbRow1Enemy);
+            }
+
+            if (LoadingValues)
+                return;
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            if (Enemies[segmentIndex].DisplayRows == null ||
+                Enemies[segmentIndex].DisplayRows.Count < 1)
+                return;
+
+            Enemies[segmentIndex]
+                .DisplayRows[0]
+                .DisplayType =
+                    cmbRow1Display.Text;
 
             MarkChanged();
         }
+
+        private void CmbRow2Display_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            cmbRow2Comment.Enabled =
+                cmbRow2Display.Text == "Comment";
+
+            if (cmbRow2Comment.Enabled)
+            {
+                RefreshRowCommentList(
+                    cmbRow2Comment,
+                    cmbRow2Enemy);
+            }
+
+            if (LoadingValues)
+                return;
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            if (Enemies[segmentIndex].DisplayRows == null ||
+                Enemies[segmentIndex].DisplayRows.Count < 2)
+                return;
+
+            Enemies[segmentIndex]
+                .DisplayRows[1]
+                .DisplayType =
+                    cmbRow2Display.Text;
+
+            MarkChanged();
+        }
+
+        private void CmbRow3Display_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            cmbRow3Comment.Enabled =
+                cmbRow3Display.Text == "Comment";
+
+            if (cmbRow3Comment.Enabled)
+            {
+                RefreshRowCommentList(
+                    cmbRow3Comment,
+                    cmbRow3Enemy);
+            }
+
+            if (LoadingValues)
+                return;
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            if (Enemies[segmentIndex].DisplayRows == null ||
+                Enemies[segmentIndex].DisplayRows.Count < 3)
+                return;
+
+            Enemies[segmentIndex]
+                .DisplayRows[2]
+                .DisplayType =
+                    cmbRow3Display.Text;
+
+            MarkChanged();
+        }
+
+        private void CmbRow4Display_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            cmbRow4Comment.Enabled =
+                cmbRow4Display.Text == "Comment";
+
+            if (cmbRow4Comment.Enabled)
+            {
+                RefreshRowCommentList(
+                    cmbRow4Comment,
+                    cmbRow4Enemy);
+            }
+
+            if (LoadingValues)
+                return;
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            if (Enemies[segmentIndex].DisplayRows == null ||
+                Enemies[segmentIndex].DisplayRows.Count < 4)
+                return;
+
+            Enemies[segmentIndex]
+                .DisplayRows[3]
+                .DisplayType =
+                    cmbRow4Display.Text;
+
+            MarkChanged();
+        }
+
+        // Enemy候補を入れるメソッド
+        
+        private void RowEnemy_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            if (LoadingValues)
+                return;
+
+            ComboBox comboBox =
+                sender as ComboBox;
+
+            if (comboBox == null)
+                return;
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            int rowIndex;
+
+            if (comboBox == cmbRow1Enemy)
+                rowIndex = 0;
+            else if (comboBox == cmbRow2Enemy)
+                rowIndex = 1;
+            else if (comboBox == cmbRow3Enemy)
+                rowIndex = 2;
+            else if (comboBox == cmbRow4Enemy)
+                rowIndex = 3;
+            else
+                return;
+
+            if (Enemies[segmentIndex].DisplayRows == null ||
+                rowIndex >= Enemies[segmentIndex].DisplayRows.Count)
+                return;
+
+            Enemies[segmentIndex]
+                .DisplayRows[rowIndex]
+                .EnemyIndex =
+                    comboBox.SelectedIndex;
+
+            if (rowIndex == 0)
+            {
+                RefreshRowCommentList(
+                    cmbRow1Comment,
+                    cmbRow1Enemy);
+            }
+            else if (rowIndex == 1)
+            {
+                RefreshRowCommentList(
+                    cmbRow2Comment,
+                    cmbRow2Enemy);
+            }
+            else if (rowIndex == 2)
+            {
+                RefreshRowCommentList(
+                    cmbRow3Comment,
+                    cmbRow3Enemy);
+            }
+            else if (rowIndex == 3)
+            {
+                RefreshRowCommentList(
+                    cmbRow4Comment,
+                    cmbRow4Enemy);
+            }
+
+            MarkChanged();
+        }
+
+
+        private void RefreshRowEnemyList(
+             ComboBox comboBox)
+        {
+            comboBox.Items.Clear();
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            if (data.Enemies == null)
+                return;
+
+            for (int i = 0;
+                 i < data.Enemies.Count;
+                 i++)
+            {
+                string name =
+                    data.Enemies[i].Name;
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name =
+                        "Enemy " +
+                        (i + 1).ToString();
+                }
+
+                comboBox.Items.Add(
+                    name);
+            }
+
+            if (comboBox.Items.Count > 0)
+            {
+                comboBox.SelectedIndex = 0;
+            }
+        }
+
+        private void BtnAddEnemy_Click(
+            object sender,
+            EventArgs e)
+        {
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            data.AddEnemy();
+
+            RefreshEnemyList();
+
+            RefreshRowEnemyList(
+                cmbRow1Enemy);
+
+            RefreshRowEnemyList(
+                cmbRow2Enemy);
+
+            RefreshRowEnemyList(
+                cmbRow3Enemy);
+
+            RefreshRowEnemyList(
+                cmbRow4Enemy);
+
+            cmbEnemy.SelectedIndex =
+                data.Enemies.Count - 1;
+
+            MarkChanged();
+        }
+
+        private void RefreshEnemyListKeepSelection()
+        {
+            int previousIndex =
+                cmbEnemy.SelectedIndex;
+
+            cmbEnemy.Items.Clear();
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            if (data.Enemies == null)
+                return;
+
+            for (int i = 0;
+                 i < data.Enemies.Count;
+                 i++)
+            {
+                string name =
+                    data.Enemies[i].Name;
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name =
+                        "Enemy " +
+                        (i + 1).ToString();
+                }
+
+                cmbEnemy.Items.Add(
+                    name);
+            }
+
+            if (previousIndex >= 0 &&
+                previousIndex < cmbEnemy.Items.Count)
+            {
+                cmbEnemy.SelectedIndex =
+                    previousIndex;
+            }
+            else if (cmbEnemy.Items.Count > 0)
+            {
+                cmbEnemy.SelectedIndex = 0;
+            }
+        }
+
+        // コメント追加
+        private void BtnAddComment_Click(
+            object sender,
+            EventArgs e)
+        {
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            int enemyIndex =
+                cmbEnemy.SelectedIndex;
+
+            int commentIndex =
+                cmbComment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            if (data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+                return;
+
+            EnemyData enemy =
+                data.Enemies[enemyIndex];
+
+            // 現在編集中のCommentを先に保存
+            if (enemy.Comments != null &&
+                commentIndex >= 0 &&
+                commentIndex < enemy.Comments.Count)
+            {
+                enemy.Comments[commentIndex] =
+                    txtEnemyComment.Text;
+            }
+
+            // 新しいCommentを追加
+            enemy.AddComment();
+
+            LoadingValues = true;
+
+            RefreshCommentList();
+
+            // 追加したCommentを選択
+            cmbComment.SelectedIndex =
+                enemy.Comments.Count - 1;
+
+            txtEnemyComment.Text =
+                enemy.Comments[
+                    enemy.Comments.Count - 1];
+
+            LoadingValues = false;
+
+            // Row1がこのEnemyを選択している場合、
+            // Row1のComment一覧も更新
+            if (cmbRow1Enemy.SelectedIndex ==
+                enemyIndex)
+            {
+                RefreshRowCommentList(
+                    cmbRow1Comment,
+                    cmbRow1Enemy);
+            }
+
+            MarkChanged();
+        }
+
+        private void RefreshCommentList()
+        {
+            cmbComment.Items.Clear();
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            int enemyIndex =
+                cmbEnemy.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            if (data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+                return;
+
+            EnemyData enemy =
+                data.Enemies[enemyIndex];
+
+            if (enemy.Comments == null)
+                return;
+
+            for (int i = 0;
+                 i < enemy.Comments.Count;
+                 i++)
+            {
+                cmbComment.Items.Add(
+                    "Comment " +
+                    (i + 1).ToString());
+            }
+
+            if (cmbComment.Items.Count > 0)
+            {
+                cmbComment.SelectedIndex = 0;
+            }
+        }
+        private void RefreshRowCommentList(
+            ComboBox commentComboBox,
+            ComboBox enemyComboBox)
+        {
+            int previousIndex =
+                commentComboBox.SelectedIndex;
+
+            commentComboBox.Items.Clear();
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            int enemyIndex =
+                enemyComboBox.SelectedIndex;
+
+            if (data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+                return;
+
+            EnemyData enemy =
+                data.Enemies[enemyIndex];
+
+            if (enemy.Comments == null)
+                return;
+
+            for (int i = 0;
+                 i < enemy.Comments.Count;
+                 i++)
+            {
+                commentComboBox.Items.Add(
+                    "Comment " +
+                    (i + 1).ToString());
+            }
+
+            if (commentComboBox.Items.Count > 0)
+            {
+                if (previousIndex >= 0 &&
+                    previousIndex <
+                    commentComboBox.Items.Count)
+                {
+                    commentComboBox.SelectedIndex =
+                        previousIndex;
+                }
+                else
+                {
+                    commentComboBox.SelectedIndex = 0;
+                }
+            }
+        }
+
+        private void CmbComment_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            if (LoadingValues)
+                return;
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            int enemyIndex =
+                cmbEnemy.SelectedIndex;
+
+            int commentIndex =
+                cmbComment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            EnemyStatusData data =
+                Enemies[segmentIndex];
+
+            if (data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+                return;
+
+            EnemyData enemy =
+                data.Enemies[enemyIndex];
+
+            if (enemy.Comments == null ||
+                commentIndex < 0 ||
+                commentIndex >= enemy.Comments.Count)
+                return;
+
+            LoadingValues = true;
+
+            txtEnemyComment.Text =
+                enemy.Comments[commentIndex];
+
+            LoadingValues = false;
+        }
+
+        private void RowComment_SelectedIndexChanged(
+            object sender,
+            EventArgs e)
+        {
+            if (LoadingValues)
+                return;
+
+            ComboBox comboBox =
+                sender as ComboBox;
+
+            if (comboBox == null)
+                return;
+
+            int segmentIndex =
+                cmbSegment.SelectedIndex;
+
+            if (segmentIndex < 0 ||
+                segmentIndex >= Enemies.Count)
+                return;
+
+            int rowIndex;
+
+            if (comboBox == cmbRow1Comment)
+                rowIndex = 0;
+            else if (comboBox == cmbRow2Comment)
+                rowIndex = 1;
+            else if (comboBox == cmbRow3Comment)
+                rowIndex = 2;
+            else if (comboBox == cmbRow4Comment)
+                rowIndex = 3;
+            else
+                return;
+
+            if (Enemies[segmentIndex].DisplayRows == null ||
+                rowIndex >= Enemies[segmentIndex].DisplayRows.Count)
+                return;
+
+            Enemies[segmentIndex]
+                .DisplayRows[rowIndex]
+                .CommentIndex =
+                    comboBox.SelectedIndex;
+
+            MarkChanged();
+        }
+
+        private void RefreshRowEnemyListKeepSelection(
+            ComboBox comboBox)
+        {
+            int previousIndex =
+                comboBox.SelectedIndex;
+
+            RefreshRowEnemyList(
+                comboBox);
+
+            if (previousIndex >= 0 &&
+                previousIndex < comboBox.Items.Count)
+            {
+                comboBox.SelectedIndex =
+                    previousIndex;
+            }
+        }
+
+        // Enemy追加時のバグ修正するとComment Select出来なくなるため追加
+        private void SyncSegmentData()
+        {
+            if (State == null ||
+                State.Run == null)
+            {
+                return;
+            }
+
+            List<string> currentSegmentNames =
+                new List<string>();
+
+            for (int i = 0;
+                 i < State.Run.Count;
+                 i++)
+            {
+                currentSegmentNames.Add(
+                    State.Run[i].Name ?? "");
+            }
+
+            if (SegmentNames.Count > 0)
+            {
+                // =========================
+                // Segment追加
+                // =========================
+
+                if (currentSegmentNames.Count >
+                    SegmentNames.Count)
+                {
+                    int insertIndex = 0;
+
+                    while (
+                        insertIndex < SegmentNames.Count &&
+                        insertIndex < currentSegmentNames.Count &&
+                        SegmentNames[insertIndex] ==
+                        currentSegmentNames[insertIndex])
+                    {
+                        insertIndex++;
+                    }
+
+                    if (insertIndex >= 0 &&
+                        insertIndex <= Enemies.Count)
+                    {
+                        Enemies.Insert(
+                            insertIndex,
+                            new EnemyStatusData());
+                    }
+                }
+
+                // =========================
+                // Segment削除
+                // =========================
+
+                else if (
+                    currentSegmentNames.Count <
+                    SegmentNames.Count)
+                {
+                    int removeIndex = 0;
+
+                    while (
+                        removeIndex < currentSegmentNames.Count &&
+                        removeIndex < SegmentNames.Count &&
+                        currentSegmentNames[removeIndex] ==
+                        SegmentNames[removeIndex])
+                    {
+                        removeIndex++;
+                    }
+
+                    if (removeIndex >= 0 &&
+                        removeIndex < Enemies.Count)
+                    {
+                        Enemies.RemoveAt(
+                            removeIndex);
+                    }
+                }
+            }
+
+            EnsureEnemyCount(
+                State.Run.Count);
+
+            SegmentNames =
+                currentSegmentNames;
+        }
+
+        // ここで要素数を設定する。
+        // 将来のメンテナンスを踏まえ、本メソッドは必ず最後に入れる
+        private void AddDisplayTypes(
+            ComboBox comboBox)
+        {
+            comboBox.Items.Add(
+                "Name");
+
+            comboBox.Items.Add(
+                "Level");
+
+            comboBox.Items.Add(
+                "HP");
+
+            comboBox.Items.Add(
+                "Name + Level");
+
+            comboBox.Items.Add(
+                "Name + HP");
+
+            comboBox.Items.Add(
+                "Level + HP");
+
+            comboBox.Items.Add(
+                "Name + Level + HP");
+
+            comboBox.Items.Add(
+                "Comment");
+            comboBox.Items.Add(
+                "None");
+        }
+
+        // メンテナンスを踏まえ、この下にはメソッドを書かない
 
     }
 }

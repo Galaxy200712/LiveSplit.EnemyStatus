@@ -14,20 +14,35 @@ namespace LiveSplit.UI.Components
         private readonly LiveSplitState State;
         private EnemyStatusSettings Settings;
 
-        private long CurrentHP1;
-        private long CurrentHP2;
+        
 
+        // =========================
+        // 可変Enemy用 HP管理
+        // =========================
 
-        // 区間ごとの現在HPを記憶
-        private readonly Dictionary<int, long> SavedHP1 =
+        // 現在区間の各EnemyのHP
+        private readonly Dictionary<int, long> CurrentHP =
             new Dictionary<int, long>();
 
-        private readonly Dictionary<int, long> SavedHP2 =
-            new Dictionary<int, long>();
+        // 区間ごとの各EnemyのHP
+        // Key1 = SplitIndex
+        // Key2 = EnemyIndex
+        private readonly Dictionary<
+            int,
+            Dictionary<int, long>>
+            SavedHP =
+                new Dictionary<
+                    int,
+                    Dictionary<int, long>>();
+
+
+
 
         private int LastSplitIndex = -999;
 
         private HPControlForm HPControl;
+
+
 
         
         public EnemyStatusComponent(
@@ -86,15 +101,16 @@ namespace LiveSplit.UI.Components
         }
 
         private void ResetCurrentHP(
-    LiveSplitState state)
+             LiveSplitState state)
         {
-            EnemyStatusData enemy =
+            EnemyStatusData data =
                 GetCurrentEnemy(state);
 
-            if (enemy == null)
+            CurrentHP.Clear();
+
+            if (data == null ||
+                data.Enemies == null)
             {
-                CurrentHP1 = 0;
-                CurrentHP2 = 0;
                 return;
             }
 
@@ -104,59 +120,69 @@ namespace LiveSplit.UI.Components
             if (splitIndex < 0)
                 splitIndex = 0;
 
+
             // =========================
-            // Enemy 1
+            // この区間の保存領域を取得
             // =========================
 
-            long savedHP1;
+            Dictionary<int, long> splitHP;
 
-            if (SavedHP1.TryGetValue(
+            if (!SavedHP.TryGetValue(
                 splitIndex,
-                out savedHP1))
+                out splitHP))
             {
-                // 一度入ったことのある区間
-                CurrentHP1 =
-                    Math.Max(
-                        0L,
-                        Math.Min(
-                            savedHP1,
-                            ParseHP(enemy.Enemy1HP)));
-            }
-            else
-            {
-                // 初めて入る区間
-                CurrentHP1 =
-                    ParseHP(enemy.Enemy1HP);
+                splitHP =
+                    new Dictionary<int, long>();
 
-                SavedHP1[splitIndex] =
-                    CurrentHP1;
+                SavedHP[splitIndex] =
+                    splitHP;
             }
+
 
             // =========================
-            // Enemy 2
+            // 全EnemyのHPを復元
             // =========================
 
-            long savedHP2;
-
-            if (SavedHP2.TryGetValue(
-                splitIndex,
-                out savedHP2))
+            for (int enemyIndex = 0;
+                 enemyIndex < data.Enemies.Count;
+                 enemyIndex++)
             {
-                CurrentHP2 =
-                    Math.Max(
-                        0L,
-                        Math.Min(
-                            savedHP2,
-                            ParseHP(enemy.Enemy2HP)));
-            }
-            else
-            {
-                CurrentHP2 =
-                    ParseHP(enemy.Enemy2HP);
+                EnemyData enemy =
+                    data.Enemies[enemyIndex];
 
-                SavedHP2[splitIndex] =
-                    CurrentHP2;
+                long maxHP =
+                    ParseHP(
+                        enemy.HP);
+
+                long savedHP;
+
+                if (splitHP.TryGetValue(
+                    enemyIndex,
+                    out savedHP))
+                {
+                    // 一度入ったことのある区間
+                    CurrentHP[enemyIndex] =
+                        Math.Max(
+                            0L,
+                            Math.Min(
+                                savedHP,
+                                maxHP));
+                }
+                else
+                {
+                    // 初めて入る区間
+                    CurrentHP[enemyIndex] =
+                        maxHP;
+
+                    splitHP[enemyIndex] =
+                        maxHP;
+                }
             }
+
+
+            // =========================
+            // HP Control更新
+            // =========================
 
             if (HPControl != null &&
                 !HPControl.IsDisposed)
@@ -164,6 +190,92 @@ namespace LiveSplit.UI.Components
                 HPControl.RefreshFromComponent();
             }
         }
+
+        public long GetCurrentEnemyHP(
+            int enemyIndex)
+        {
+            long hp;
+
+            if (CurrentHP.TryGetValue(
+                enemyIndex,
+                out hp))
+            {
+                return hp;
+            }
+
+            return 0;
+        }
+
+        public long GetCurrentEnemyMaxHP(
+            int enemyIndex)
+        {
+            EnemyStatusData data =
+                GetCurrentEnemy(State);
+
+            if (data == null ||
+                data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+            {
+                return 0;
+            }
+
+            return ParseHP(
+                data.Enemies[enemyIndex].HP);
+        }
+
+        public void SetEnemyHP(
+            int enemyIndex,
+            long value)
+        {
+            EnemyStatusData data =
+                GetCurrentEnemy(State);
+
+            if (data == null ||
+                data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+            {
+                return;
+            }
+
+            long maxHP =
+                GetCurrentEnemyMaxHP(
+                    enemyIndex);
+
+            long newHP =
+                Math.Max(
+                    0L,
+                    Math.Min(
+                        value,
+                        maxHP));
+
+            CurrentHP[enemyIndex] =
+                newHP;
+
+            int splitIndex =
+                State.CurrentSplitIndex;
+
+            if (splitIndex < 0)
+                splitIndex = 0;
+
+            Dictionary<int, long> splitHP;
+
+            if (!SavedHP.TryGetValue(
+                splitIndex,
+                out splitHP))
+            {
+                splitHP =
+                    new Dictionary<int, long>();
+
+                SavedHP[splitIndex] =
+                    splitHP;
+            }
+
+            splitHP[enemyIndex] =
+                newHP;
+        }
+
 
         public float HorizontalWidth
         {
@@ -199,25 +311,16 @@ namespace LiveSplit.UI.Components
             float iconHeight =
                 Settings.IconSize + 16f;
 
-            float nameHeight =
-                Settings.NameFontSize * 1.6f;
-
-            float infoHeight =
-                Settings.InfoFontSize * 1.6f;
-
-            float nameInfoGap = 4f;
-            float enemyGap = 8f;
+            float rowHeight =
+                Math.Max(
+                    Settings.NameFontSize * 1.6f,
+                    Settings.InfoFontSize * 1.6f);
 
             float textHeight =
                 6f +
-                nameHeight +
-                nameInfoGap +
-                infoHeight +
-                enemyGap +
-                nameHeight +
-                nameInfoGap +
-                infoHeight +
-                30f;
+                (rowHeight * 4f) +
+                (Settings.RowGap * 3f) +
+                50f;
 
             return Math.Max(
                 iconHeight,
@@ -491,93 +594,98 @@ namespace LiveSplit.UI.Components
                         Settings.InfoFontSize,
                         FontStyle.Regular))
             {
-                float nameHeight =
-                    nameFont.GetHeight(g);
+                float rowHeight =
+                    Math.Max(
+                        nameFont.GetHeight(g),
+                        infoFont.GetHeight(g));
 
-                float infoHeight =
-                    infoFont.GetHeight(g);
-
-                float nameInfoGap = 4f;
-                float enemyGap = 8f;
-
-                float row1NameY =
+                float row1Y =
                     y + padding;
 
-                float row1InfoY =
-                    row1NameY +
-                    nameHeight +
-                    nameInfoGap;
+                float row2Y =
+                    row1Y +
+                    rowHeight +
+                    Settings.RowGap;
 
-                float row2NameY =
-                    row1InfoY +
-                    infoHeight +
-                    enemyGap;
+                float row3Y =
+                    row2Y +
+                    rowHeight +
+                    Settings.RowGap;
 
-                float row2InfoY =
-                    row2NameY +
-                    nameHeight +
-                    nameInfoGap;
+                float row4Y =
+                    row3Y +
+                    rowHeight +
+                    Settings.RowGap;
 
-                // 現在区間だけ現在HPを使用。
-                // その他の区間は設定された最大HPを表示。
-                long hp1;
-                long hp2;
+
+
+                Dictionary<int, long> hpValues;
 
                 if (isCurrent)
                 {
-                    hp1 = CurrentHP1;
-                    hp2 = CurrentHP2;
+                    // 現在区間
+                    hpValues = CurrentHP;
+                }
+                else if (SavedHP.TryGetValue(
+                    splitIndex,
+                    out hpValues))
+                {
+                    // 過去に入ったことがある区間
+                    // 保存済みHPをそのまま使用
                 }
                 else
                 {
-                    if (!SavedHP1.TryGetValue(
-                        splitIndex,
-                        out hp1))
-                    {
-                        hp1 =
-                            ParseHP(
-                                enemy.Enemy1HP);
-                    }
+                    // まだ入ったことがない未来区間
+                    // 最大HPを表示
+                    hpValues =
+                        new Dictionary<int, long>();
 
-                    if (!SavedHP2.TryGetValue(
-                        splitIndex,
-                        out hp2))
+                    for (int i = 0;
+                         i < enemy.Enemies.Count;
+                         i++)
                     {
-                        hp2 =
+                        hpValues[i] =
                             ParseHP(
-                                enemy.Enemy2HP);
+                                enemy.Enemies[i].HP);
                     }
                 }
 
-                DrawEnemyRow(
+                
+                DrawDisplayRow(
                     g,
-                    enemy.Enemy1Name,
-                    enemy.Enemy1Level,
-                    hp1,
-                    ParseHP(enemy.Enemy1HP),
-                    row1NameY,
-                    row1InfoY,
+                    enemy,
+                    0,
+                    row1Y,
                     nameFont,
                     infoFont,
-                    enemy.ShowLevel1,
-                    enemy.ShowHP1);
+                    hpValues);
 
-                if (!string.IsNullOrWhiteSpace(
-                    enemy.Enemy2Name))
-                {
-                    DrawEnemyRow(
-                        g,
-                        enemy.Enemy2Name,
-                        enemy.Enemy2Level,
-                        hp2,
-                        ParseHP(enemy.Enemy2HP),
-                        row2NameY,
-                        row2InfoY,
-                        nameFont,
-                        infoFont,
-                        enemy.ShowLevel2,
-                        enemy.ShowHP2);
-                }
+                DrawDisplayRow(
+                    g,
+                    enemy,
+                    1,
+                    row2Y,
+                    nameFont,
+                    infoFont,
+                    hpValues);
+
+                DrawDisplayRow(
+                    g,
+                    enemy,
+                    2,
+                    row3Y,
+                    nameFont,
+                    infoFont,
+                    hpValues);
+
+                DrawDisplayRow(
+                    g,
+                    enemy,
+                    3,
+                    row4Y,
+                    nameFont,
+                    infoFont,
+                    hpValues);
             }
 
             // 区切り線
@@ -598,7 +706,6 @@ namespace LiveSplit.UI.Components
                     width,
                     y + itemHeight - 1f);
             }
-
         }
 
         private void DrawEnemy(
@@ -633,11 +740,11 @@ namespace LiveSplit.UI.Components
                 iconSize);
 
             using (
-                Font nameFont =
-                    CreateSafeFont(
-                        Settings.FontName,
-                        Settings.NameFontSize,
-                        FontStyle.Bold))
+    Font nameFont =
+        CreateSafeFont(
+            Settings.FontName,
+            Settings.NameFontSize,
+            FontStyle.Bold))
             using (
                 Font infoFont =
                     CreateSafeFont(
@@ -645,72 +752,504 @@ namespace LiveSplit.UI.Components
                         Settings.InfoFontSize,
                         FontStyle.Regular))
             {
+                float padding = 6f;
 
+                float rowHeight =
+                    Math.Max(
+                        nameFont.GetHeight(g),
+                        infoFont.GetHeight(g));
 
-                float topMargin = 6f;
+                float row1Y =
+                    padding;
 
-                // 実際のフォント高さ
-                float nameHeight = nameFont.GetHeight(g);
-                float infoHeight = infoFont.GetHeight(g);
+                float row2Y =
+                    row1Y +
+                    rowHeight +
+                    Settings.RowGap;
 
-                // 名前 → Lv/HP の余白
-                float nameInfoGap = 4f;
+                float row3Y =
+                    row2Y +
+                    rowHeight +
+                    Settings.RowGap;
 
-                // Enemy1 → Enemy2 の余白
-                float enemyGap = 8f;
+                float row4Y =
+                    row3Y +
+                    rowHeight +
+                    Settings.RowGap;
 
-                // Enemy1 名前
-                float row1NameY = topMargin;
-
-                // Enemy1 Lv / HP
-                float row1InfoY =
-                    row1NameY +
-                    nameHeight +
-                    nameInfoGap;
-
-                // Enemy2 名前
-                float row2NameY =
-                    row1InfoY +
-                    infoHeight +
-                    enemyGap;
-
-                // Enemy2 Lv / HP
-                float row2InfoY =
-                    row2NameY +
-                    nameHeight +
-                    nameInfoGap;
-
-                DrawEnemyRow(
+                DrawDisplayRow(
                     g,
-                    enemy.Enemy1Name,
-                    enemy.Enemy1Level,
-                    CurrentHP1,
-                    ParseHP(enemy.Enemy1HP),
-                    row1NameY,
-                    row1InfoY,
+                    enemy,
+                    0,
+                    row1Y,
                     nameFont,
                     infoFont,
-                    enemy.ShowLevel1,
-                    enemy.ShowHP1);
+                    CurrentHP);
 
-                if (!string.IsNullOrWhiteSpace(
-                    enemy.Enemy2Name))
-                {
-                    DrawEnemyRow(
-                        g,
-                        enemy.Enemy2Name,
-                        enemy.Enemy2Level,
-                        CurrentHP2,
-                        ParseHP(enemy.Enemy2HP),
-                        row2NameY,
-                        row2InfoY,
-                        nameFont,
-                        infoFont,
-                        enemy.ShowLevel2,
-                        enemy.ShowHP2);
-                }
+                DrawDisplayRow(
+                    g,
+                    enemy,
+                    1,
+                    row2Y,
+                    nameFont,
+                    infoFont,
+                    CurrentHP);
+
+                DrawDisplayRow(
+                    g,
+                    enemy,
+                    2,
+                    row3Y,
+                    nameFont,
+                    infoFont,
+                    CurrentHP);
+
+                DrawDisplayRow(
+                    g,
+                    enemy,
+                    3,
+                    row4Y,
+                    nameFont,
+                    infoFont,
+                    CurrentHP);
             }
+
         }
+
+        private void DrawDisplayRow(
+            Graphics g,
+            EnemyStatusData data,
+            int rowIndex,
+            float y,
+            Font nameFont,
+            Font infoFont,
+            Dictionary<int, long> hpValues)
+        {
+            if (data == null ||
+                data.DisplayRows == null ||
+                rowIndex < 0 ||
+                rowIndex >= data.DisplayRows.Count)
+            {
+                return;
+            }
+
+            DisplayRowData row =
+                data.DisplayRows[rowIndex];
+
+            if (data.Enemies == null ||
+                row.EnemyIndex < 0 ||
+                row.EnemyIndex >= data.Enemies.Count)
+            {
+                return;
+            }
+
+            EnemyData enemy =
+                data.Enemies[row.EnemyIndex];
+
+            string text = "";
+
+            switch (row.DisplayType)
+            {
+                case "Name":
+                    text =
+                        enemy.Name;
+                    break;
+
+                case "Level":
+                    {
+                        float currentX =
+                             Settings.NameX;
+                        if (!string.IsNullOrWhiteSpace(
+                            enemy.Level))
+                        {
+                            string levelText =
+                                "Lv." +
+                                enemy.Level;
+
+                            DrawText(
+                                g,
+                                levelText,
+                                infoFont,
+                                Settings.InfoColor,
+                                currentX,
+                                y);
+
+                            SizeF levelSize =
+                                g.MeasureString(
+                                    levelText,
+                                    infoFont);
+
+                            currentX +=
+                                levelSize.Width +
+                                10f;
+                        }
+                        return;
+                    }
+
+                case "HP":
+                    {
+                        long currentHP;
+
+                        if (!hpValues.TryGetValue(
+                            row.EnemyIndex,
+                            out currentHP))
+                        {
+                            currentHP =
+                                ParseHP(
+                                    enemy.HP);
+                        }
+
+                        long maxHP =
+                            ParseHP(
+                                enemy.HP);
+
+                        DrawHeartHP(
+                            g,
+                            currentHP,
+                            maxHP,
+                            Settings.NameX,
+                            y,
+                            infoFont);
+
+                        return;
+                    }
+
+                case "Name + Level":
+                    {
+                        float currentX =
+                             Settings.NameX;
+
+                        // =========================
+                        // Name
+                        // =========================
+
+                        if (!string.IsNullOrWhiteSpace(
+                            enemy.Name))
+                        {
+                            DrawText(
+                                g,
+                                enemy.Name,
+                                nameFont,
+                                Settings.NameColor,
+                                currentX,
+                                y);
+
+                            SizeF nameSize =
+                                g.MeasureString(
+                                    enemy.Name,
+                                    nameFont);
+
+                            currentX +=
+                                nameSize.Width +
+                                10f;
+                        }
+
+
+                        // =========================
+                        // Level
+                        // =========================
+
+                        if (!string.IsNullOrWhiteSpace(
+                            enemy.Level))
+                        {
+                            string levelText =
+                                "Lv." +
+                                enemy.Level;
+
+                            DrawText(
+                                g,
+                                levelText,
+                                infoFont,
+                                Settings.InfoColor,
+                                currentX,
+                                y);
+
+                            SizeF levelSize =
+                                g.MeasureString(
+                                    levelText,
+                                    infoFont);
+
+                            currentX +=
+                                levelSize.Width +
+                                10f;
+                        }
+
+                        return;
+                    }
+
+                case "Name + HP":
+                    {
+                        float currentX =
+                            Settings.NameX;
+
+                        // =========================
+                        // Name
+                        // =========================
+
+                        if (!string.IsNullOrWhiteSpace(
+                            enemy.Name))
+                        {
+                            DrawText(
+                                g,
+                                enemy.Name,
+                                nameFont,
+                                Settings.NameColor,
+                                currentX,
+                                y);
+
+                            SizeF nameSize =
+                                g.MeasureString(
+                                    enemy.Name,
+                                    nameFont);
+
+                            currentX +=
+                                nameSize.Width +
+                                10f;
+                        }
+
+
+                        // =========================
+                        // HP
+                        // =========================
+
+                        long currentHP;
+
+                        if (!hpValues.TryGetValue(
+                            row.EnemyIndex,
+                            out currentHP))
+                        {
+                            currentHP =
+                                ParseHP(
+                                    enemy.HP);
+                        }
+
+                        long maxHP =
+                            ParseHP(
+                                enemy.HP);
+
+                        DrawHeartHP(
+                            g,
+                            currentHP,
+                            maxHP,
+                            currentX,
+                            y,
+                            infoFont);
+
+                        return;
+                    }
+
+                case "Level + HP":
+                    {
+                        float currentX =
+                            Settings.NameX;
+
+                        // =========================
+                        // Level
+                        // =========================
+
+                        if (!string.IsNullOrWhiteSpace(
+                            enemy.Level))
+                        {
+                            string levelText =
+                                "Lv." +
+                                enemy.Level;
+
+                            DrawText(
+                                g,
+                                levelText,
+                                infoFont,
+                                Settings.InfoColor,
+                                currentX,
+                                y);
+
+                            SizeF levelSize =
+                                g.MeasureString(
+                                    levelText,
+                                    infoFont);
+
+                            currentX +=
+                                levelSize.Width +
+                                10f;
+                        }
+
+
+                        // =========================
+                        // HP
+                        // =========================
+
+                        long currentHP;
+
+                        if (!hpValues.TryGetValue(
+                            row.EnemyIndex,
+                            out currentHP))
+                        {
+                            currentHP =
+                                ParseHP(
+                                    enemy.HP);
+                        }
+
+                        long maxHP =
+                            ParseHP(
+                                enemy.HP);
+
+                        DrawHeartHP(
+                            g,
+                            currentHP,
+                            maxHP,
+                            currentX,
+                            y,
+                            infoFont);
+
+                        return;
+                    }
+
+                case "Name + Level + HP":
+                    {
+                        float currentX =
+                            Settings.NameX;
+
+                        // =========================
+                        // Name
+                        // =========================
+
+                        if (!string.IsNullOrWhiteSpace(
+                            enemy.Name))
+                        {
+                            DrawText(
+                                g,
+                                enemy.Name,
+                                nameFont,
+                                Settings.NameColor,
+                                currentX,
+                                y);
+
+                            SizeF nameSize =
+                                g.MeasureString(
+                                    enemy.Name,
+                                    nameFont);
+
+                            currentX +=
+                                nameSize.Width +
+                                10f;
+                        }
+
+
+                        // =========================
+                        // Level
+                        // =========================
+
+                        if (!string.IsNullOrWhiteSpace(
+                            enemy.Level))
+                        {
+                            string levelText =
+                                "Lv." +
+                                enemy.Level;
+
+                            DrawText(
+                                g,
+                                levelText,
+                                infoFont,
+                                Settings.InfoColor,
+                                currentX,
+                                y);
+
+                            SizeF levelSize =
+                                g.MeasureString(
+                                    levelText,
+                                    infoFont);
+
+                            currentX +=
+                                levelSize.Width +
+                                10f;
+                        }
+
+
+                        // =========================
+                        // HP
+                        // =========================
+
+                        long currentHP;
+
+                        if (!hpValues.TryGetValue(
+                            row.EnemyIndex,
+                            out currentHP))
+                        {
+                            currentHP =
+                                ParseHP(
+                                    enemy.HP);
+                        }
+
+                        long maxHP =
+                            ParseHP(
+                                enemy.HP);
+
+                        DrawHeartHP(
+                            g,
+                            currentHP,
+                            maxHP,
+                            currentX,
+                            y,
+                            infoFont);
+
+                        return;
+                    }
+
+
+
+                case "Comment":
+                    {
+                        if (enemy.Comments != null &&
+                            row.CommentIndex >= 0 &&
+                            row.CommentIndex <
+                                enemy.Comments.Count)
+                        {
+                            text =
+                                enemy.Comments[
+                                    row.CommentIndex];
+                        }
+                        break;
+                    }
+
+                case "None":
+                    return;
+
+            }
+
+            if (string.IsNullOrWhiteSpace(text))
+                return;
+
+            Font font =
+                row.DisplayType == "Name"
+                ? nameFont
+                : infoFont;
+
+            Color color;
+
+            if (row.DisplayType == "Name")
+            {
+                color =
+                    Settings.NameColor;
+            }
+            else if (row.DisplayType == "Comment")
+            {
+                color =
+                    Color.White;
+            }
+            else
+            {
+                color =
+                    Settings.InfoColor;
+            }
+
+            DrawText(
+                g,
+                text,
+                font,
+                color,
+                Settings.NameX,
+                y);
+        }
+
 
         private Font CreateSafeFont(
             string name,
@@ -733,61 +1272,7 @@ namespace LiveSplit.UI.Components
             }
         }
 
-        private void DrawEnemyRow(
-            Graphics g,
-            string enemyName,
-            string level,
-            long currentHP,
-            long maxHP,
-            float nameY,
-            float infoY,
-            Font nameFont,
-            Font infoFont,
-            bool showLevel,
-            bool showHP)
-        {
-            if (string.IsNullOrWhiteSpace(enemyName))
-                return;
-
-            string levelText =
-                !showLevel ||
-                string.IsNullOrWhiteSpace(level)
-                ? ""
-                : "Lv." + level;
-
-            // 敵名
-            DrawText(
-                g,
-                enemyName,
-                nameFont,
-                Settings.NameColor,
-                Settings.NameX,
-                nameY);
-
-            // Lv
-            if (!string.IsNullOrWhiteSpace(levelText))
-            {
-                DrawText(
-                    g,
-                    levelText,
-                    infoFont,
-                    Settings.InfoColor,
-                    Settings.LevelColumnX,
-                    infoY);
-            }
-
-            // ハート + 現在HP
-            if (showHP)
-            {
-                DrawHeartHP(
-                    g,
-                    currentHP,
-                    maxHP,
-                    Settings.HPColumnX,
-                    infoY,
-                    infoFont);
-            }
-        }
+        
 
         private void DrawHeartHP(
             Graphics g,
@@ -1040,112 +1525,52 @@ namespace LiveSplit.UI.Components
             }
         }
 
-        public void SetEnemy1HP(long value)
-        {
-            CurrentHP1 =
-                Math.Max(
-                    0L,
-                    Math.Min(
-                        value,
-                        CurrentEnemy1MaxHP));
 
-            int splitIndex =
-                State.CurrentSplitIndex;
-
-            if (splitIndex < 0)
-                splitIndex = 0;
-
-            SavedHP1[splitIndex] =
-                CurrentHP1;
-        }
-
-        public void SetEnemy2HP(long value)
-        {
-            CurrentHP2 =
-                Math.Max(
-                    0L,
-                    Math.Min(
-                        value,
-                        CurrentEnemy2MaxHP));
-
-            int splitIndex =
-                State.CurrentSplitIndex;
-
-            if (splitIndex < 0)
-                splitIndex = 0;
-
-            SavedHP2[splitIndex] =
-                CurrentHP2;
-        }
-
-        public string CurrentEnemy1Name
+        public int CurrentEnemyCount
         {
             get
             {
-                EnemyStatusData enemy =
+                EnemyStatusData data =
                     GetCurrentEnemy(State);
 
-                return enemy == null
-                    ? ""
-                    : enemy.Enemy1Name;
+                if (data == null ||
+                    data.Enemies == null)
+                {
+                    return 0;
+                }
+
+                return data.Enemies.Count;
             }
         }
 
-        public string CurrentEnemy2Name
+        public string GetCurrentEnemyName(
+            int enemyIndex)
         {
-            get
-            {
-                EnemyStatusData enemy =
-                    GetCurrentEnemy(State);
+            EnemyStatusData data =
+                GetCurrentEnemy(State);
 
-                return enemy == null
-                    ? ""
-                    : enemy.Enemy2Name;
+            if (data == null ||
+                data.Enemies == null ||
+                enemyIndex < 0 ||
+                enemyIndex >= data.Enemies.Count)
+            {
+                return "";
             }
+
+            string name =
+                data.Enemies[enemyIndex].Name;
+
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                name =
+                    "Enemy " +
+                    (enemyIndex + 1).ToString();
+            }
+
+            return name;
         }
 
-        public long CurrentEnemy1MaxHP
-        {
-            get
-            {
-                EnemyStatusData enemy =
-                    GetCurrentEnemy(State);
-
-                return enemy == null
-                    ? 0
-                    : ParseHP(enemy.Enemy1HP);
-            }
-        }
-
-        public long CurrentEnemy2MaxHP
-        {
-            get
-            {
-                EnemyStatusData enemy =
-                    GetCurrentEnemy(State);
-
-                return enemy == null
-                    ? 0
-                    : ParseHP(enemy.Enemy2HP);
-            }
-        }
-
-        public long CurrentEnemy1HP
-        {
-            get
-            {
-                return CurrentHP1;
-            }
-        }
-
-        public long CurrentEnemy2HP
-        {
-            get
-            {
-                return CurrentHP2;
-            }
-        }
-
+        
         public void Dispose()
         {
         }
